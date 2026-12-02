@@ -1,4 +1,5 @@
 import sys
+from typing import Any
 
 from wlogs import load_config
 from wlogs.commands.auth import print_error_message, send_auth_request
@@ -44,7 +45,7 @@ def get_record_by_name(name: str, endpoint: str) -> list[dict | None]:
         sys.exit(1)
 
 
-def get_record_by_code(code: str, endpoint: str) -> dict[str, str | int | None]:
+def get_record_by_code(code: str, endpoint: str) -> dict[str, Any]:
     request = {
         "method": "GET",
         "endpoint": f"{load_config()['api_url']}/{endpoint}/code/{code}",
