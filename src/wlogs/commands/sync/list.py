@@ -1,14 +1,17 @@
 from pathlib import Path
 
 from wlogs import load_config
+from wlogs.utils.file_search import fast_search
 from wlogs.utils.log_utils import (
+    check_project_list,
     check_sync_projects,
     check_sync_scenes,
-    check_project_list,
     get_projects_from_scenes,
+    get_scenes_in_log,
 )
-from wlogs.utils.scene_utils import get_scene_details_from_csv
-from .sync_sessions import get_records_from_csv, check_sync_sessions
+from wlogs.utils.scene_utils import get_scene_details_from_csv, split_compound_id
+
+from .sync_sessions import check_sync_sessions, get_records_from_csv
 
 
 def get_unlisted_projects(item_list: list[str]):
@@ -49,10 +52,7 @@ def get_manual_scenes(
     manual_scenes = []
     for sc in codes:
         # check if corresponding scene record exists
-        record_exists = any(
-            str(s["id"]).lower() == f"{project_code.lower()}-{sc.lower()}"
-            for s in scene_records
-        )
+        record_exists = any(str(s["id"]).lower() == sc.lower() for s in scene_records)
         # if no record is found, add that scene to list of manual scenes
         if not record_exists:
             manual_scenes.append(sc)
@@ -61,43 +61,60 @@ def get_manual_scenes(
 
 def print_all_scenes(args):
     # returns a dictionary of project codes + scene lists
-    projects = get_projects_from_scenes()
+    scenes = get_scenes_in_log()
+    print(f"Found {len(scenes)} scenes in log file.")
+    projects = get_projects_from_scenes(scenes)
     if args.summarize:
         for proj in projects:
-            print(f"Scenes for project: {proj.upper()}")
-            print(projects[proj])
+            print()
+            scenes_in_proj = [sc for sc in scenes if sc.startswith(proj)]
+            print(f"{len(scenes_in_proj)} scenes in project {proj.upper()}")
+            choice = input(f"View all scenes in project {proj.upper()}? (y/n): ")
+            if choice.lower() == "y":
+                print(scenes_in_proj)
 
     # Get list of projects that do not exist in the database
-    print("Checking for projects that need to be synced...")
+    print("\nChecking for projects that need to be synced...")
     projects_to_create = check_sync_projects(projects)
-    print("Projects that need to be synced: ", projects_to_create)
+    print("\nProjects that need to be synced: ", projects_to_create)
 
     # Get list of projects not in projects.csv
-    print("Checking for projects that need to be manuallly created...")
+    print("\nChecking for projects that need to be manuallly created...")
     manual_projects = check_project_list(projects_to_create)
     print(f"Projects that need to be manually created: {manual_projects}")
 
     # Get list of csv scene paths and check filenames against list of project codes
-    print("Checking for csv scene lists...")
+    print("\nChecking for csv scene lists...")
     unlisted_projects = get_unlisted_projects(projects_to_create)
     print(f"Projects for which no scene list file exists: {unlisted_projects}")
 
     # Check list of scene codes for scenes that do not exist in the database
-    print("Checking for scenes that need to be synced...")
-    scenes_to_create: dict[str, list[str]] = check_sync_scenes(projects)
+    print("\nChecking for scenes that need to be synced...")
+    scenes_to_create = check_sync_scenes(scenes)
 
     # Find scene codes that don't exist in the database, check for corresponding records in csv file, and print the results
     print()
-    for proj, scene_codes in scenes_to_create.items():
-        if len(scene_codes) > 0 and proj not in unlisted_projects:
+    project_groups = list({split_compound_id(sc)["project"] for sc in scenes_to_create})
+    for proj in project_groups:
+        scenes_in_proj = [
+            sc for sc in scenes_to_create if sc.lower().startswith(proj.lower())
+        ]
+        print(f"\n{len(scenes_in_proj)} scenes need to be synced for project {proj}")
+        choice = input("Show all? (y/n): ")
+        if choice.lower() == "y":
+            print(scenes_in_proj)
+        if len(scenes_in_proj) > 0 and proj not in unlisted_projects:
             # find the csv file corresponding to the project code and load its scene records
-            scenes = get_scenelist_records(proj)
-            print(f"{proj.upper()} scenes that need to be synced: {scene_codes}")
-            manual_scenes = get_manual_scenes(proj, scene_codes, scenes)
+            scene_records = get_scenelist_records(proj)
+            manual_scenes = get_manual_scenes(proj, scenes_in_proj, scene_records)
             if len(manual_scenes) > 0:
                 print(
-                    f"{proj.upper()} scenes that need to be manually created: {manual_scenes}"
+                    f"{len(manual_scenes)} scenes that need to be manually created for project {proj}:"
                 )
+                choice = input("Show all? (y/n): ")
+                if choice.lower() == "y":
+                    print(manual_scenes)
+
             else:
                 print(f"All {proj.upper()} scenes can be automatically created!")
     print()
@@ -107,10 +124,11 @@ def print_all_scenes(args):
     local_sessions = get_records_from_csv(load_config()["log_file"])
     sessions_to_create = check_sync_sessions(local_sessions)
     print(f"\nFound {len(sessions_to_create)} sessions that need to be synced:\n")
+
     if len(sessions_to_create) > 0:
-        print(
-            f"Sessions that need to be synced: {[ses['id'] for ses in sessions_to_create]}"
-        )
+        choice = input("Show all? (y/n): ")
+        if choice.lower() == "y":
+            print([ses["id"] for ses in sessions_to_create])
     else:
         print("All sessions are already synced!")
     print()
@@ -118,7 +136,8 @@ def print_all_scenes(args):
 
 def get_scene_csv() -> list[Path]:
     log_dir = Path(load_config()["log_file"]).parent
-    scene_csvs = [f for f in log_dir.iterdir() if "scenes" in f.name.lower()]
+    scenelist_dir = next(iter(fast_search("scenes", log_dir))).parent
+    scene_csvs = [f for f in scenelist_dir.iterdir() if "scenes" in f.name.lower()]
     return scene_csvs
 
 
