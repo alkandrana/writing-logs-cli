@@ -90,13 +90,8 @@ def sync_log_scenes():
 
 
 def sync_log(args):
-    if args.projects:
-        sync_log_projects()
-    elif args.scenes:
-        sync_log_scenes()
-    else:
-        sync_log_projects()
-        sync_log_scenes()
+    sync_log_projects()
+    sync_log_scenes()
 
 
 def parse_batch_sync(sync_subparsers):

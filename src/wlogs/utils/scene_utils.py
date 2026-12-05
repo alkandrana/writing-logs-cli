@@ -42,6 +42,7 @@ def get_scene_details(code: str) -> dict[str, str | int]:
         project_code = input("Enter project code: ")
     project_id = get_record_id(project_code, "projects")
     new_scene: dict[str, str | int] = {
+        "code": code,
         "name": name,
         "plotline": plotline,
         "chapter": chapter,
