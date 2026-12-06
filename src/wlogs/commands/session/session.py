@@ -3,11 +3,12 @@ import json
 import sys
 from datetime import datetime
 from pathlib import Path
-
+from typing import Any
 from wlogs import get_store_path, load_config
 from wlogs.utils.basic_utils import print_dict, to_zulu
 from wlogs.utils.crud import (
     build_patch,
+    get_all_records,
     get_record_by_id,
     get_record_id,
     post_record,
@@ -121,6 +122,34 @@ def save_local(data):
         sys.exit(1)
 
 
+def find_current_goal(date: datetime | None = None) -> dict[str, Any] | None:
+    goals = get_all_records("goals")
+    if not date:
+        date = datetime.now().astimezone()
+    current_goals = [
+        g
+        for g in goals
+        if datetime.fromisoformat(g["startDate"]).astimezone() <= date
+        and date <= datetime.fromisoformat(g["deadline"]).astimezone()
+    ]
+    if len(current_goals) > 1:
+        print("Multiple goals found for the current date.")
+        print("Would you like to add this session to one of them?")
+        print("0: No goal")
+        for i, goal in enumerate(current_goals):
+            print(f"{i + 1}: {goal['name']}")
+        choice = input("Select the appropriate number: ")
+        if int(choice) > 0:
+            goal = current_goals[int(choice) - 1]
+        else:
+            goal = None
+    elif len(current_goals) < 1:
+        goal = None
+    else:
+        goal = current_goals[0]
+    return goal
+
+
 # format constructed session as payload to send to API
 def convert_to_session(data):
     scene_id = get_record_id(data["scene"], "scenes")
@@ -137,6 +166,9 @@ def convert_to_session(data):
                 sys.exit(1)
             status_update = build_patch("statusId", status_id)
             send_update_request([status_update], "scenes", scene_id)
+        current_goal = find_current_goal(
+            datetime.fromisoformat(data["date"]).astimezone()
+        )
         return {
             "date": data["date"],
             "startTime": to_zulu(data["start_time"])
@@ -149,6 +181,7 @@ def convert_to_session(data):
             "sceneId": scene_id,
             "type": data["type"],
             "comments": data["comments"],
+            "goalId": current_goal["id"] if current_goal else None,
         }
     else:
         print(
@@ -225,45 +258,6 @@ def save_session(data: dict[str, str | int]):
         int(session["sceneId"]), int(session["words"]), str(data["type"])
     )
     print(f"Scene count updated for scene {data['scene']}")
-
-
-# # experiment: get session details from Novelwriter session json file for saving to the api/local file
-# def novelwrite_session(args):
-#     project = input("Project Name: ")
-#     path = find_file(project, full_name=True)
-#     if not path or not path.exists():
-#         print("Project folder could not be located. Check spelling and try again.")
-#         sys.exit(1)
-#     else:
-#         session_json = path / "meta" / "sessions.jsonl"
-#         session = ""
-#         with open(session_json, "r") as f:
-#             for line in f:
-#                 session = line.strip()
-#         if session:
-#             ses_dict = json.loads(session)
-#         else:
-#             print("Error: No sessions found in file.")
-#             sys.exit(1)
-#         start = (
-#             datetime.fromisoformat(ses_dict["start"]).astimezone()
-#             if "start" in ses_dict
-#             else None
-#         )
-#         stop = (
-#             datetime.fromisoformat(ses_dict["end"]).astimezone()
-#             if "end" in ses_dict
-#             else None
-#         )
-#         session = {
-#             "date": datetime.strftime(start, "%Y-%m-%d")
-#             if start
-#             else datetime.now().astimezone().date().isoformat(),
-#             "start_time": to_zulu(start.isoformat()) if start else None,
-#             "stop_time": to_zulu(stop.isoformat()) if stop else None,
-#             "words": args.words,
-#             "scene": args.scene,
-#         }
 
 
 # check details for current session (command)
