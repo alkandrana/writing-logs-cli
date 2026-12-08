@@ -18,10 +18,10 @@ This is a companion project for my [Writing Sessions API](https://github.com/alk
 2. **Create and activate a virtual environment:**
 ```python -m venv .venv```
 
-# On macOS/Linux:
+- On macOS/Linux:
 ```source .venv/bin/activate```
 
-# On Windows:
+- On Windows:
 ```.venv\Scripts\activate```
 
 3. **Install dependencies:**
