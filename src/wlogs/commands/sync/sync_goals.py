@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from wlogs import load_config
 from wlogs.commands.sync.sync_sessions import get_records_from_csv
@@ -6,8 +7,12 @@ from wlogs.utils.crud import get_all_records, post_record
 
 
 def convert_local_goal(goal):
-    deadline = to_zulu(goal["deadline"])
-    start = to_zulu(goal["start_date"])
+    try:
+        deadline = datetime.fromisoformat(goal["deadline"]).date().isoformat()
+        start = datetime.fromisoformat(goal["start_date"]).date().isoformat()
+    except ValueError:
+        print(f'Invalid date format. Make sure date inputs are in the form YYYY-MM-DD.')
+        sys.exit(1)
     return {
         "name": goal["name"],
         "code": goal["id"],
@@ -40,10 +45,11 @@ def sync_goals(args):
     goals_to_add = check_sync_goals()
     print(f"{len(goals_to_add)} goals are not in the remote.")
     print(goals_to_add)
-    choice = input("Proceed? (y/n): ")
-    if choice.lower() == "y":
-        batch_post_goals(goals_to_add)
-    print(f"Synced goals: {[g['id'] for g in goals_to_add]}")
+    if len(goals_to_add) > 0:
+        choice = input("Proceed? (y/n): ")
+        if choice.lower() == "y":
+            batch_post_goals(goals_to_add)
+        print(f"Synced goals: {[g['id'] for g in goals_to_add]}")
 
 
 def parse_sync_goals(sync_subparsers):

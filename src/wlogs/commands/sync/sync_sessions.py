@@ -17,7 +17,7 @@ def get_records_from_csv(path: str):
         print(f"Retrieved {len(records)} records from {path}")
         return records
     else:
-        print("Could not find file.")
+        print(f"Could not find file {path.name}.")
         sys.exit(1)
 
 
