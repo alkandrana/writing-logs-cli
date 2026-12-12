@@ -12,8 +12,8 @@ def get_goal_details(code: str) -> dict[str, str | int]:
         "code": code,
         "name": name,
         "target": int(target),
-        "deadline": to_zulu(deadline),
-        "startDate": to_zulu(start_date) if start_date else ""
+        "deadline": datetime.fromisoformat(deadline).date().isoformat(),
+        "startDate": datetime.fromisoformat(start_date).date().isoformat() if start_date else ""
     }
 
 
