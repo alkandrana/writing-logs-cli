@@ -36,7 +36,10 @@ def get_updated_target(words: int, deadline: str, target: int):
 def count_goal(args):
     goal = get_record_by_code(args.code, "goals")
     current_words = get_words_written(goal["sessions"])
-    if datetime.now().astimezone() > datetime.fromisoformat(goal["deadline"]):
+    if (
+        datetime.now().astimezone()
+        > datetime.fromisoformat(goal["deadline"]).astimezone()
+    ):
         print(
             f"\nThis goal was completed with a success percentage of {round(current_words / int(goal['target']) * 100, 2)}%!\n"
         )
