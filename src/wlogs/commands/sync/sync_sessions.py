@@ -3,7 +3,7 @@ import csv
 import sys
 from pathlib import Path
 
-from wlogs import load_config
+from wlogs.utils.file_search import load_config
 from wlogs.utils.basic_utils import join_date, to_zulu
 from wlogs.utils.crud import get_all_records, get_record_id, post_record
 
@@ -17,7 +17,7 @@ def get_records_from_csv(path: str):
         print(f"Retrieved {len(records)} records from {path}")
         return records
     else:
-        print(f"Could not find file {path.name}.")
+        print(f"Could not find file {path}.")
         sys.exit(1)
 
 

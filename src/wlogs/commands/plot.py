@@ -2,7 +2,7 @@ import sys
 
 import pandas as pd
 
-from wlogs import load_config
+from wlogs.utils.file_search import load_config
 from wlogs.commands.auth import send_auth_request
 from wlogs.utils.crud import print_error_message
 

@@ -4,7 +4,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any
-from wlogs import get_store_path, load_config
+from wlogs import get_store_path
+from wlogs.utils.file_search import load_config
 from wlogs.utils.basic_utils import print_dict, to_zulu
 from wlogs.utils.crud import (
     build_patch,

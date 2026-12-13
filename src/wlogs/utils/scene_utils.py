@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from wlogs import load_config
+from wlogs.utils.file_search import load_config
 from wlogs.commands.auth import print_error_message, send_auth_request
 
 from .crud import (

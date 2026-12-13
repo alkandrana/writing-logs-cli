@@ -2,7 +2,7 @@ import csv
 import sys
 from pathlib import Path
 
-from wlogs import load_config
+from wlogs.utils.file_search import load_config
 
 from .crud import get_all_records
 from .scene_utils import split_compound_id

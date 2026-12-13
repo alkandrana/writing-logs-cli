@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from wlogs import load_config
+from wlogs.utils.file_search import load_config
 from wlogs.utils.file_search import fast_search
 from wlogs.utils.log_utils import (
     check_project_list,

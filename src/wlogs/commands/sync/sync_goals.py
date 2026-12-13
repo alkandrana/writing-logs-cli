@@ -1,8 +1,8 @@
 import sys
 from pathlib import Path
-from wlogs import load_config
+from datetime import datetime
+from wlogs.utils.file_search import load_config
 from wlogs.commands.sync.sync_sessions import get_records_from_csv
-from wlogs.utils.basic_utils import to_zulu
 from wlogs.utils.crud import get_all_records, post_record
 
 
@@ -11,7 +11,7 @@ def convert_local_goal(goal):
         deadline = datetime.fromisoformat(goal["deadline"]).date().isoformat()
         start = datetime.fromisoformat(goal["start_date"]).date().isoformat()
     except ValueError:
-        print(f'Invalid date format. Make sure date inputs are in the form YYYY-MM-DD.')
+        print(f"Invalid date format. Make sure date inputs are in the form YYYY-MM-DD.")
         sys.exit(1)
     return {
         "name": goal["name"],

@@ -5,8 +5,7 @@ from typing import Any
 import keyring as kr
 import maskpass
 import requests
-from wlogs.utils.crud import check_server_health
-from wlogs.commands.setup.config import load_config
+from wlogs.utils.file_search import load_config
 
 # AUTH WORKFLOW
 # 1. User sends request
@@ -21,15 +20,20 @@ from wlogs.commands.setup.config import load_config
 #           get_refresh_token()
 
 
+def check_server_health(url):
+    try:
+        response = requests.get(url, timeout=5)
+        return response.status_code < 500
+    except requests.RequestException:
+        return False
+
+
 def print_error_message(res):
     print(f"An error occurred: {res.status_code} {res.reason}")
     try:
         print(f"Error message: {res.json()}")
     except json.JSONDecodeError:
         print("No error message returned.")
-
-
-
 
 
 def send_auth_request(request: dict[str, Any]) -> requests.Response:
