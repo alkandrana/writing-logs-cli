@@ -2,9 +2,26 @@ import json
 import sys
 
 from wlogs import get_store_path
-from wlogs.commands.auth import check_server_health
+from wlogs.utils.crud import check_server_health
 from wlogs.utils.file_search import find_file
 
+def load_config() -> dict[str, str]:
+    config_path = get_store_path() / "config.json"
+    if config_path.exists():
+        with open(config_path, "r") as f:
+            config: dict[str, str] = json.load(f)
+        if (
+            "api_url" not in config
+            or "log_file" not in config
+        ):
+            print(
+                "Config not complete. Set it up with 'wlogs config log' or 'wlogs config api' or 'wlogs config novel'"
+            )
+            sys.exit(1)
+        return config
+    else:
+        print("Config could not be found. Set it up with 'wlogs config'.")
+        sys.exit(1)
 
 def set_log_file(_):
     log = input("Enter the name of your writing sessions log file: ")
@@ -47,12 +64,21 @@ def set_api_url(_):
             "Server is down or url is incorrect. Check your spelling or try again later."
         )
 
+def initialize(args):
+    set_log_file()
+    set_api_url()
+
+def load_cmd(args):
+    config = load_config
+    print(f"API: {config['api_url']}")
+    print(f"Log File: {config['log_file']}")
+
 def parse_config(subparsers):
     config_parser = subparsers.add_parser("config")
     config_subparsers = config_parser.add_subparsers(dest="subcommand")
 
-    log_parser = config_subparsers.add_parser("log")
-    log_parser.set_defaults(func=set_log_file)
+    init_parser = config_subparsers.add_parser("init")
+    init_parser.set_defaults(func=initialize)
 
-    api_parser = config_subparsers.add_parser("api")
-    api_parser.set_defaults(func=set_api_url)
+    load_parser = config_subparsers.add_parser("load")
+    load_parser.set_defaults(func=load_cmd)

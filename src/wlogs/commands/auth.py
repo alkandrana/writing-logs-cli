@@ -5,8 +5,8 @@ from typing import Any
 import keyring as kr
 import maskpass
 import requests
-
-from wlogs import load_config
+from wlogs.utils.crud import check_server_health
+from wlogs.commands.setup.config import load_config
 
 # AUTH WORKFLOW
 # 1. User sends request
@@ -29,12 +29,7 @@ def print_error_message(res):
         print("No error message returned.")
 
 
-def check_server_health(url):
-    try:
-        response = requests.get(url, timeout=5)
-        return response.status_code < 500
-    except requests.RequestException:
-        return False
+
 
 
 def send_auth_request(request: dict[str, Any]) -> requests.Response:

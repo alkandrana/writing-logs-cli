@@ -1,9 +1,15 @@
 import sys
 from typing import Any
 
-from wlogs import load_config
+from wlogs.commands.setup.config import load_config
 from wlogs.commands.auth import print_error_message, send_auth_request
 
+def check_server_health(url):
+    try:
+        response = requests.get(url, timeout=5)
+        return response.status_code < 500
+    except requests.RequestException:
+        return False
 
 def get_all_records(endpoint: str) -> list[dict]:
     request = {"method": "GET", "endpoint": f"{load_config()['api_url']}/{endpoint}"}
