@@ -20,22 +20,24 @@ def print_sessions(sessions):
         choice = input(f"List all {len(sessions)} sessions? (y/n): ")
         if choice.lower() == "n":
             sys.exit(0)
-    sessions = [
-        {
-            "code": ses["code"] if ses.get("code") else "",
-            "date": ses["date"],
-            "start": to_local(ses["startTime"]) if ses["startTime"] else "",
-            "stop": to_local(ses["stopTime"]) if ses["stopTime"] else "",
-            "words": ses["words"],
-            "scene": ses["scene"]["code"],
-            "duration": round(ses["duration"]) if ses["duration"] else "",
-            "wpm": round(ses["wpm"]) if ses["wpm"] else "",
-            "type": ses["type"],
-            "comments": ses["comments"],
-        }
-        for ses in sessions
-    ]
-    dataframe = pd.DataFrame(sessions)
+    session_display = []
+    for ses in sessions:
+        scene_code = get_record_by_id(ses["sceneId"], "scenes")["code"]
+        session_display.append(
+            {
+                "code": ses["code"] if ses.get("code") else "",
+                "date": ses["date"],
+                "start": to_local(ses["startTime"]) if ses["startTime"] else "",
+                "stop": to_local(ses["stopTime"]) if ses["stopTime"] else "",
+                "words": ses["words"],
+                "scene": scene_code,
+                "duration": round(ses["duration"]) if ses["duration"] else "",
+                "wpm": round(ses["wpm"]) if ses["wpm"] else "",
+                "type": ses["type"],
+                "comments": ses["comments"],
+            }
+        )
+    dataframe = pd.DataFrame(session_display)
     print(dataframe)
 
 
