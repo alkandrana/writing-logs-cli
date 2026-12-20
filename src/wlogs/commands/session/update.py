@@ -94,6 +94,8 @@ def update_session(args):
     if args.stop:
         new_stop = get_start_time(args.code, "stopTime")
         payload.append(build_patch("stopTime", new_stop))
+    if args.words:
+        payload.append(build_patch("words", args.words))
 
     print(f"Ready to update: {payload}")
     c = input("Proceed? (y/n): ")
@@ -130,6 +132,7 @@ def parse_update_session(session_subparsers):
         action="store_true",
         help="Initiates an interactive script for changing stop time to a new value using a valid ISO string.",
     )
+    update_parser.add_argument("--words", "-w", required=False, type=int)
     update_parser.add_argument(
         "--type", "-t", required=False, help="Update value for session type."
     )
