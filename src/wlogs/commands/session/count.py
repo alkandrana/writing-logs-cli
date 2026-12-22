@@ -11,6 +11,9 @@ pd.set_option("display.max_rows", 100)
 
 def get_one_session(code: str) -> dict[str, str | int | None]:
     session = get_record_by_code(code, "sessions")
+    if not session:
+        print(f"Session {code} not found.")
+        sys.exit(0)
     return session
 
 
@@ -55,8 +58,13 @@ def get_by_date(date, sessions):
     return filtered
 
 
-def get_by_scene(sessions, scene):
-    sessions = [s for s in sessions if s["scene"]["code"] == scene]
+def get_by_scene(sessions, scene_code):
+    scene = get_record_by_code(scene_code, "scenes")
+    if not scene:
+        print(f"Scene {scene} does not exist yet.")
+        sys.exit(0)
+    scene_id = scene["id"]
+    sessions = [s for s in sessions if s["sceneId"] == scene_id]
     return sessions
 
 

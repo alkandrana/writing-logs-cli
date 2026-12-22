@@ -45,20 +45,20 @@ def get_record_by_name(name: str, endpoint: str) -> list[dict | None]:
         sys.exit(1)
 
 
-def get_record_by_code(code: str, endpoint: str) -> dict[str, Any]:
+def get_record_by_code(code: str, endpoint: str) -> dict[str, Any] | None:
     request = {
         "method": "GET",
         "endpoint": f"{load_config()['api_url']}/{endpoint}/code/{code}",
     }
     res = send_auth_request(request)
     if res.status_code == 404:
-        print(f"{endpoint} not found at {request['endpoint']}")
-        sys.exit(0)
+        result = None
     elif 200 <= res.status_code < 300:
-        return res.json()
+        result = res.json()
     else:
         print_error_message(res)
         sys.exit(1)
+    return result
 
 
 def get_record_by_id(id: int, endpoint: str) -> dict[str, str | int | None]:
