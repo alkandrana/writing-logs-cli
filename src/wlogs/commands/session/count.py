@@ -6,7 +6,7 @@ import pandas as pd
 from wlogs.utils.basic_utils import to_local
 from wlogs.utils.crud import get_all_records, get_record_by_code, get_record_by_id
 
-pd.set_option("display.max_rows", 100)
+pd.set_option("display.max_rows", 500)
 
 
 def get_one_session(code: str) -> dict[str, str | int | None]:
@@ -69,7 +69,12 @@ def get_by_scene(sessions, scene_code):
 
 
 def get_by_project(sessions, project):
-    sessions = [s for s in sessions if s["scene"]["project"]["code"] == project]
+    project_record = get_record_by_code(project, "projects")
+    if not project_record:
+        print(f"Project {project} does not exist yet.")
+        sys.exit(0)
+    scene_ids = [sc["id"] for sc in project_record["scenes"]]
+    sessions = [s for s in sessions if s["sceneId"] in scene_ids]
     return sessions
 
 
