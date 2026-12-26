@@ -97,6 +97,14 @@ def update_session(args):
     if args.words:
         payload.append(build_patch("words", args.words))
 
+    if args.scene:
+        scene = get_record_by_code(args.scene, "scenes")
+        if not scene:
+            print(f"No record found for scene {args.scene}")
+            sys.exit(1)
+        scene_id = scene["id"]
+        payload.append(build_patch("sceneId", scene_id))
+
     print(f"Ready to update: {payload}")
     c = input("Proceed? (y/n): ")
     if c.lower() == "y":
@@ -131,6 +139,12 @@ def parse_update_session(session_subparsers):
         required=False,
         action="store_true",
         help="Initiates an interactive script for changing stop time to a new value using a valid ISO string.",
+    )
+    update_parser.add_argument(
+        "--scene",
+        "-s",
+        required=False,
+        help="Update value for session scene code.",
     )
     update_parser.add_argument("--words", "-w", required=False, type=int)
     update_parser.add_argument(
