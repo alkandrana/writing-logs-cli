@@ -5,8 +5,10 @@ import pandas as pd
 
 from wlogs.utils.basic_utils import to_local
 from wlogs.utils.crud import get_all_records, get_record_by_code, get_record_by_id
+from wlogs.utils.scene_utils import split_compound_id
 
 pd.set_option("display.max_rows", 500)
+pd.set_option("display.max_columns", None)
 
 
 def get_one_session(code: str) -> dict[str, str | int | None]:
@@ -23,25 +25,12 @@ def print_sessions(sessions):
         choice = input(f"List all {len(sessions)} sessions? (y/n): ")
         if choice.lower() == "n":
             sys.exit(0)
-    session_display = []
-    for ses in sessions:
-        scene_code = get_record_by_id(ses["sceneId"], "scenes")["code"]
-        session_display.append(
-            {
-                "code": ses["code"] if ses.get("code") else "",
-                "date": ses["date"],
-                "start": to_local(ses["startTime"]) if ses["startTime"] else "",
-                "stop": to_local(ses["stopTime"]) if ses["stopTime"] else "",
-                "words": ses["words"],
-                "scene": scene_code,
-                "duration": round(ses["duration"]) if ses["duration"] else "",
-                "wpm": round(ses["wpm"]) if ses["wpm"] else "",
-                "type": ses["type"],
-                "comments": ses["comments"],
-            }
-        )
-    dataframe = pd.DataFrame(session_display)
-    print(dataframe)
+    scenes = get_all_records("scenes")
+    print(f"{'Label':<10} {'Date':<15} {'Start':<20} {'Stop':<20} {'Words':<10} {'Scene':<10} {'Type':<15} {'WPM':<10}")
+    for s in sessions:
+        scene_code = next((sc["code"] for sc in scenes if sc["id"] == s["sceneId"]), "")
+        wpm = calc_wpm(s) if s["startTime"] and s["stopTime"] else ""
+        print(f"{s['code']:<10} {s['date']:<15} {to_local(s['startTime']) if s['startTime'] else '':<20} {to_local(s['stopTime']) if s['stopTime'] else '':<20} {s['words']:<10} {scene_code:<10} {s['type']:<15} {wpm:<10}")
 
 
 def build_session_title(session):
@@ -89,6 +78,23 @@ def count_sessions(sessions):
         count += ses["words"]
     return count
 
+def summarize_by_project(sessions):
+    project_summary = {}
+    scenes = get_all_records("scenes")
+    for s in sessions:
+        scene = next((sc for sc in scenes if sc["id"] == s["sceneId"]), None)
+        if scene:
+            project = split_compound_id(scene["code"])["project"]
+            if project not in project_summary:
+                project_summary[project] = 0
+            project_summary[project] += s["words"]        
+    return project_summary
+
+def print_project_summary(project_summary, timeframe):
+    print(f"\nProjects worked on in {timeframe}:")
+    sorted_summary = sorted(project_summary.items(), key=lambda x: x[1])
+    for project, words in sorted_summary:
+        print(f"{project.upper()}: {words:,} words")
 
 def calc_wpm(session):
     if not session["startTime"] or not session["stopTime"]:
@@ -127,6 +133,7 @@ def list_sessions(args):
         sessions = get_by_date(date, sessions)
     if args.year:
         date = datetime.strftime(datetime.today().astimezone(), "%Y")
+        sessions = get_by_date(date, sessions)
     if args.type:
         sessions = get_by_type(sessions, args.type)
     if args.all:
@@ -138,7 +145,11 @@ def list_sessions(args):
         word_count = count_sessions(sessions)
         print(f"\n{word_count:,} words written in all sessions.")
         sys.exit(0)
-
+    if args.project_summary:
+        timeframe = args.date if args.date else "all time"
+        project_summary = summarize_by_project(sessions)
+        print_project_summary(project_summary, timeframe)
+        sys.exit(0)
     print_sessions(sessions)
 
 
@@ -157,4 +168,5 @@ def parse_count_sessions(session_subparsers):
     count_parser.add_argument("--count", "-c", action="store_true", required=False)
     count_parser.add_argument("--wpm", "-w", action="store_true", required=False)
     count_parser.add_argument("--type", "-tp", nargs="*")
+    count_parser.add_argument("--project-summary", "-ps", action="store_true", help="Show project summary")
     count_parser.set_defaults(func=list_sessions)

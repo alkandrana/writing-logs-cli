@@ -12,7 +12,12 @@ def get_all_records(endpoint: str) -> list[dict]:
         print_error_message(res)
         sys.exit(1)
     else:
-        return res.json()
+        rows = res.json()
+        cleaned_rows = [
+            {k: ("" if v is None else v) for k, v in row.items()}
+            for row in rows
+        ]
+        return cleaned_rows
 
 
 def get_record_id(code: str, endpoint: str, property_name: str = "code") -> int:
